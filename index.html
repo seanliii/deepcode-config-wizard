@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deep Code 配置向导 🦐</title>
+<style>
+:root { --bg: #0d1117; --card: #161b22; --border: #30363d; --text: #c9d1d9; --accent: #58a6ff; --success: #3fb950; --warning: #d29922; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'SF Mono', 'Fira Code', monospace; background: var(--bg); color: var(--text); line-height: 1.6; padding: 20px; }
+.container { max-width: 900px; margin: 0 auto; }
+header { text-align: center; padding: 30px 0; border-bottom: 1px solid var(--border); margin-bottom: 30px; }
+header h1 { font-size: 2rem; color: var(--accent); margin-bottom: 8px; }
+header p { color: #8b949e; font-size: 0.95rem; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 24px; }
+.card h2 { color: var(--accent); font-size: 1.2rem; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.card h2::before { content: '» '; color: var(--success); }
+.form-group { margin-bottom: 18px; }
+label { display: block; font-size: 0.85rem; color: #8b949e; margin-bottom: 6px; }
+input, select, textarea { width: 100%; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-family: inherit; font-size: 0.9rem; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+.checkbox-group { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.checkbox-group input { width: auto; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; background: var(--accent); color: var(--bg); border: none; border-radius: 6px; font-weight: 600; cursor: pointer; font-family: inherit; transition: opacity 0.2s; }
+.btn:hover { opacity: 0.85; }
+.btn-success { background: var(--success); }
+.btn-warning { background: var(--warning); color: #0d1117; }
+.output { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 16px; font-size: 0.85rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+.skills-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.skill-card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px; cursor: pointer; transition: all 0.2s; }
+.skill-card:hover { border-color: var(--accent); }
+.skill-card.active { border-color: var(--success); background: #1a2f1a; }
+.skill-card h4 { color: var(--accent); font-size: 0.9rem; margin-bottom: 6px; }
+.skill-card p { font-size: 0.8rem; color: #8b949e; }
+.skill-card .add-btn { float: right; font-size: 1.2rem; color: var(--success); }
+.mcp-card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+.mcp-card input { margin-bottom: 8px; }
+.tab-bar { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+.tab-btn { padding: 10px 18px; background: none; border: none; color: #8b949e; cursor: pointer; font-family: inherit; border-bottom: 2px solid transparent; }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+.copied { position: fixed; top: 20px; right: 20px; background: var(--success); color: var(--bg); padding: 10px 16px; border-radius: 6px; font-weight: 600; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+.copied.show { opacity: 1; }
+.footer { text-align: center; padding: 30px 0; color: #484f58; font-size: 0.8rem; }
+.footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+  <h1>🦐 Deep Code 配置向导</h1>
+  <p>为 deepseek-v4 优化的终端 AI 编码助手 — 一键生成 settings.json + Skills + MCP 配置</p>
+</header>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('basic')">基础配置</button>
+  <button class="tab-btn" onclick="switchTab('skills')">Skills 管理</button>
+  <button class="tab-btn" onclick="switchTab('mcp')">MCP 服务</button>
+  <button class="tab-btn" onclick="switchTab('output')">导出配置</button>
+</div>
+
+<div id="tab-basic" class="tab-panel active">
+  <div class="card">
+    <h2>模型设置</h2>
+    <div class="form-group">
+      <label>模型名称</label>
+      <select id="model">
+        <option value="deepseek-v4-pro">deepseek-v4-pro（推荐）</option>
+        <option value="deepseek-v4-flash">deepseek-v4-flash</option>
+        <option value="custom">自定义 OpenAI 兼容模型</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>API Base URL</label>
+      <input type="text" id="baseUrl" value="https://api.deepseek.com">
+    </div>
+    <div class="form-group">
+      <label>API Key</label>
+      <input type="password" id="apiKey" placeholder="sk-...">
+    </div>
+  </div>
+  <div class="card">
+    <h2>思考与推理</h2>
+    <div class="checkbox-group">
+      <input type="checkbox" id="thinkingEnabled" checked>
+      <label for="thinkingEnabled" style="margin-bottom:0">启用思考模式</label>
+    </div>
+    <div class="form-group">
+      <label>推理强度</label>
+      <select id="reasoningEffort">
+        <option value="max">max</option>
+        <option value="medium">medium</option>
+        <option value="low">low</option>
+      </select>
+    </div>
+  </div>
+  <div class="card">
+    <h2>权限控制</h2>
+    <div class="form-group">
+      <label>Shell 命令执行策略</label>
+      <select id="shellPermission">
+        <option value="ask">始终询问</option>
+        <option value="allow">始终允许</option>
+        <option value="deny">直接拒绝</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>文件读写策略</label>
+      <select id="filePermission">
+        <option value="ask">始终询问</option>
+        <option value="allow">始终允许</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div id="tab-skills" class="tab-panel">
+  <div class="card">
+    <h2>点击添加 Skills 到配置</h2>
+    <div class="skills-grid" id="skillsGrid">
+      <div class="skill-card" data-skill="code-review" onclick="toggleSkill(this)">
+        <span class="add-btn">+</span>
+        <h4>Code Review</h4>
+        <p>自动审查代码变更，输出审查报告和建议</p>
+      </div>
+      <div class="skill-card" data-skill="git-commit" onclick="toggleSkill(this)">
+        <span class="add-btn">+</span>
+        <h4>Git Commit</h4>
+        <p>根据代码变更自动生成规范的 commit message</p>
+      </div>
+      <div class="skill-card" data-skill="test-gen" onclick="toggleSkill(this)">
+        <span class="add-btn">+</span>
+        <h4>Test Generator</h4>
+        <p>为现有代码自动生成单元测试用例</p>
+      </div>
+      <div class="skill-card" data-skill="doc-gen" onclick="toggleSkill(this)">
+        <span class="add-btn">+</span>
+        <h4>Doc Generator</h4>
+        <p>自动为代码生成 JSDoc / Python docstring 文档</p>
+      </div>
+      <div class="skill-card" data-skill="refactor" onclick="toggleSkill(this)">
+        <span class="add-btn">+</span>
+        <h4>Refactor</h4>
+        <p>识别代码坏味道并建议重构方案</p>
+      </div>
+      <div class="skill-card" data-skill="dependency-check" onclick="toggleSkill(this)">
+        <span class="add-btn">+</span>
+        <h4>Dependency Check</h4>
+        <p>检查依赖漏洞和过期版本</p>
+      </div>
+      <div class="skill-card" data-skill="api-test" onclick="toggleSkill(this)">
+        <span class="add-btn">+</span>
+        <h4>API Test</h4>
+        <p>根据 API 定义自动生成 curl / pytest 测试</p>
+      </div>
+      <div class="skill-card" data-skill="i18n" onclick="toggleSkill(this)">
+        <span class="add-btn">+</span>
+        <h4>i18n Extract</h4>
+        <p>自动提取代码中的硬编码字符串并生成翻译文件</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-mcp" class="tab-panel">
+  <div class="card">
+    <h2>MCP 服务器配置</h2>
+    <div id="mcpList">
+      <div class="mcp-card">
+        <div class="form-group">
+          <label>服务器名称</label>
+          <input type="text" class="mcp-name" placeholder="github">
+        </div>
+        <div class="form-group">
+          <label>Command</label>
+          <input type="text" class="mcp-cmd" placeholder="npx -y @modelcontextprotocol/server-github">
+        </div>
+        <div class="form-group">
+          <label>环境变量 (JSON)</label>
+          <input type="text" class="mcp-env" placeholder='{"GITHUB_PERSONAL_ACCESS_TOKEN":"ghp_xxx"}'>
+        </div>
+      </div>
+    </div>
+    <button class="btn" onclick="addMcp()">+ 添加 MCP 服务器</button>
+  </div>
+</div>
+
+<div id="tab-output" class="tab-panel">
+  <div class="card">
+    <h2>settings.json</h2>
+    <div class="output" id="configOutput"></div>
+    <div style="margin-top: 12px; display: flex; gap: 8px;">
+      <button class="btn btn-success" onclick="copyConfig()">📋 复制配置</button>
+      <button class="btn btn-warning" onclick="downloadConfig()">💾 下载文件</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>安装命令</h2>
+    <div class="output" id="installCmd">npm install -g @vegamo/deepcode-cli</div>
+    <button class="btn" style="margin-top:12px" onclick="copyText('installCmd')">📋 复制</button>
+  </div>
+</div>
+
+<div class="footer">
+  <p>🦐 小蓝虾复刻版 | 基于 <a href="https://github.com/lessweb/deepcode-cli" target="_blank">Deep Code</a> 灵感制作</p>
+  <p>GitHub: <a href="https://github.com/seanliii" target="_blank">@seanliii</a></p>
+</div>
+</div>
+
+<div class="copied" id="copiedToast">✅ 已复制到剪贴板</div>
+
+<script>
+let selectedSkills = new Set();
+
+function switchTab(id) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelector('.tab-btn[onclick*="\'' + id + '\'"]').classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+  if (id === 'output') generateConfig();
+}
+
+function toggleSkill(el) {
+  const skill = el.dataset.skill;
+  if (selectedSkills.has(skill)) {
+    selectedSkills.delete(skill);
+    el.classList.remove('active');
+    el.querySelector('.add-btn').textContent = '+';
+  } else {
+    selectedSkills.add(skill);
+    el.classList.add('active');
+    el.querySelector('.add-btn').textContent = '✓';
+  }
+}
+
+function addMcp() {
+  const div = document.createElement('div');
+  div.className = 'mcp-card';
+  div.innerHTML = '<div class="form-group"><label>服务器名称</label><input type="text" class="mcp-name" placeholder="github"></div><div class="form-group"><label>Command</label><input type="text" class="mcp-cmd" placeholder="npx -y @modelcontextprotocol/server-github"></div><div class="form-group"><label>环境变量 (JSON)</label><input type="text" class="mcp-env" placeholder=\'{"GITHUB_PERSONAL_ACCESS_TOKEN":"ghp_xxx"}\'></div>';
+  document.getElementById('mcpList').appendChild(div);
+}
+
+function generateConfig() {
+  const model = document.getElementById('model').value;
+  const baseUrl = document.getElementById('baseUrl').value;
+  const apiKey = document.getElementById('apiKey').value;
+  const thinking = document.getElementById('thinkingEnabled').checked;
+  const effort = document.getElementById('reasoningEffort').value;
+  const shellPerm = document.getElementById('shellPermission').value;
+  const filePerm = document.getElementById('filePermission').value;
+  const mcpServers = {};
+  document.querySelectorAll('.mcp-card').forEach(card => {
+    const name = card.querySelector('.mcp-name').value;
+    const cmd = card.querySelector('.mcp-cmd').value;
+    const env = card.querySelector('.mcp-env').value;
+    if (name && cmd) { mcpServers[name] = { command: cmd, env: env ? JSON.parse(env) : {} }; }
+  });
+  const skills = Array.from(selectedSkills);
+  const config = {
+    env: { MODEL: model, BASE_URL: baseUrl, API_KEY: apiKey || "sk-your-key-here" },
+    thinkingEnabled: thinking, reasoningEffort: effort,
+    permissions: { shell: shellPerm, file: filePerm },
+    ...(Object.keys(mcpServers).length > 0 ? { mcpServers } : {}),
+    ...(skills.length > 0 ? { skills } : {})
+  };
+  document.getElementById('configOutput').textContent = JSON.stringify(config, null, 2);
+}
+
+function copyConfig() {
+  const text = document.getElementById('configOutput').textContent;
+  navigator.clipboard.writeText(text).then(showToast);
+}
+
+function copyText(id) {
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(showToast);
+}
+
+function downloadConfig() {
+  const text = document.getElementById('configOutput').textContent;
+  const blob = new Blob([text], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'settings.json'; a.click();
+  URL.revokeObjectURL(url); showToast();
+}
+
+function showToast() {
+  const t = document.getElementById('copiedToast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+generateConfig();
+</script>
+</body>
+</html>
